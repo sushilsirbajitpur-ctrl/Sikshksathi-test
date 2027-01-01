@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>आवेदन बनाएँ | शिक्षक साथी</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f3f4f6;color:#000;font:15px/1.5 'Noto Sans Devanagari',sans-serif}
+.wrap{max-width:1100px;margin:auto;padding:12px;display:grid;gap:18px}@media(min-width:1000px){.wrap{grid-template-columns:1fr 1fr}}
+.wrap>div{min-width:0;display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:14px}h2{color:#1e40af;margin:0;border-bottom:1px solid #ddd;padding-bottom:6px;font-size:20px}
+.f{display:block;font-size:12px;font-weight:700;color:#4b5563}
+input,select,textarea{display:block;width:100%;margin-top:4px;padding:8px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#000;font:inherit;font-size:14px;font-weight:400}
+button{font:inherit;cursor:pointer}button:disabled{opacity:.6}
+.big{width:100%;border:0;border-radius:8px;padding:11px;color:#fff;font-weight:700}.out{width:100%;background:#fff;border:1px solid;border-radius:8px;padding:8px}
+.lk{background:none;border:0;padding:0;text-decoration:underline;color:#1d4ed8;font-size:13px;text-align:left}.red{color:#b91c1c}.note{font-size:12px;color:#4b5563;margin:0}
+.tint{padding:10px;border-radius:8px;display:flex;flex-direction:column;gap:8px}.row{display:flex;gap:8px;align-items:center}
+</style></head><body>
+<div class="wrap"><div class="card">
+<h2>आवेदन विवरण</h2>
+<label class="f">आवेदन का प्रकार<select name="templateKey"><option value="cl_leave">आकस्मिक अवकाश (CL)</option><option value="medical_leave">चिकित्सा अवकाश</option><option value="maternity_leave">मातृत्व अवकाश</option><option value="paternity_leave">पितृत्व अवकाश</option><option value="salary_anomaly">वेतन विसंगति</option><option value="service_book">सेवा पुस्तिका सुधार</option><option value="transfer">स्थानांतरण</option><option value="salary_payment">बकाया वेतन भुगतान</option><option value="ai_custom">✨ AI से कस्टम आवेदन</option></select></label><div id="aiBox" class="tint" style="background:#faf5ff"><label class="f">अपनी समस्या साधारण भाषा में लिखें<textarea id="aiPrompt" rows="3" maxlength="1500"></textarea></label>
+<button type="button" id="mic" class="out" style="color:#6b21a8">🎤 बोलकर लिखें</button>
+<p class="note">माइक की आवाज़ ब्राउज़र की स्पीच सेवा के सर्वर पर जा सकती है।</p>
+<p class="note">यह पाठ Google Gemini को भेजा जाता है। PRAN, बैंक या आधार जैसी जानकारी न लिखें।</p>
+<button type="button" id="aiBtn" class="big" style="background:#7e22ce">AI से आवेदन तैयार करें</button></div>
+<label class="f">अधिकारी का पद<select name="officer" id="officer"></select></label><label class="f">प्रखंड / जिला<input name="officeLocation" ></label><label class="f">शिक्षक का नाम<input name="teacherName" ></label><label class="f">पदनाम चुनें<select name="designation" id="desSel"></select></label><label class="f">पत्र में पदनाम (बदल सकते हैं)<input name="designation" ></label><button type="button" class="lk" id="catBtn">पदनाम सूची में जोड़ें / हटाएँ</button><div id="cats" class="tint" style="background:#f9fafb" hidden></div><label class="f">U-DISE कोड (विद्यालय का नाम अपने-आप भरेगा)<input name="udiseCode" inputmode="numeric" maxlength="11"></label><label class="f">विद्यालय का नाम एवं प्रखंड<input name="schoolName" ></label><label class="f">PRAN / HRMS ID<input name="pranId" ></label><label class="f">लिंग (पत्र की भाषा के लिए)<select name="gender"><option value="male">पुरुष</option><option value="female">महिला</option></select></label><label class="f">हस्ताक्षर अपलोड करें (JPG/PNG, अपने-आप 20 KB से कम होगा)<input type="file" id="sigFile" accept="image/jpeg,image/png"></label><p class="note">बिना लाइन वाले सफ़ेद कागज़ पर गहरे पेन से हस्ताक्षर करें। कागज़ अपने-आप हट जाएगा।</p><div id="sigInfo" class="row" hidden><span id="sigSize" style="color:#15803d"></span><button type="button" class="lk red" id="sigDel">हस्ताक्षर हटाएँ</button></div><label class="f">द्वारा (किसके माध्यम से भेजना है)<select name="viaOfficer" id="via"></select></label><div id="leave" class="tint" style="background:#eff6ff"><label class="f">कब से<input name="startDate" type="date"></label><label class="f">कब तक<input name="endDate" type="date"></label><div id="wReason"><label class="f">अवकाश का कारण<input name="reason" placeholder="आवश्यक पारिवारिक कार्य"></label></div><div id="wEvent"><label class="f">प्रसव की तिथि<input name="eventDate" type="date"></label></div><p id="badDates" role="alert" class="note red">"कब तक" की तारीख "कब से" के बाद की होनी चाहिए।</p></div><div id="wMonth"><label class="f">लंबित माह और वर्ष<input name="monthYear" placeholder="नवंबर 2026"></label></div><div id="wDetail"><label class="f"><span id="detailLabel"></span><input name="detail" ></label></div><div id="wPlace"><label class="f">इच्छित विद्यालय / प्रखंड<input name="newPlace" ></label></div><label class="f">विषय (बदल सकते हैं)<input id="subject"></label><label class="f">मुख्य भाग (बदल सकते हैं)<textarea id="body" rows="7"></textarea></label><label class="f">संलग्नक (हर पंक्ति में एक)<textarea id="attach" rows="2"></textarea></label><button type="button" class="lk" id="reset">मूल टेम्पलेट वापस लाएँ (ऊपर की नई तारीख/जानकारी भी लागू होगी)</button>
+<button type="button" id="save" class="out" style="color:#1e40af">यह आवेदन इस फ़ोन में सेव करें</button><div id="hist"></div>
+<button type="button" class="lk red" id="clear">इस फ़ोन से मेरी जानकारी और सेव आवेदन मिटाएँ</button>
+</div><div>
+<div style="border:1px solid #ccc;box-shadow:0 4px 12px #0002;overflow-x:auto"><div id="letter" style="background:#ffffff;color:#111111;padding:24px;font-size:15px;line-height:1.8;font-family:'Noto Sans Devanagari',sans-serif;border:0 solid #ffffff;overflow-wrap:anywhere"></div></div>
+<p id="err" role="alert" class="red" style="margin:0"></p>
+<button type="button" id="print" class="big" style="background:#1d4ed8">प्रिंट / साफ़ टेक्स्ट वाला PDF</button>
+<button type="button" id="pdf" class="big" style="background:#15803d">PDF डाउनलोड करें</button>
+<p class="note">आवेदन संस्करण: 1.0</p>
+</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+var AI_URL=""; /* AI सेवा का पता बनने पर यहाँ भरें */
+const PROFILE_KEY = "shikshak_profile";
+const PROFILE_FIELDS = [
+  "officer", "officeLocation", "teacherName", "designation",
+  "schoolName", "udiseCode", "pranId", "gender", "viaOfficer",
+];
+
+const OFFICERS = [
+  "प्रखंड शिक्षा पदाधिकारी (BEO)",
+  "जिला शिक्षा पदाधिकारी (DEO)",
+  "जिला कार्यक्रम पदाधिकारी (स्थापना)",
+  "प्रधानाध्यापक / प्रभारी प्रधानाध्यापक",
+  "जिलाधिकारी (DM)",
+];
+
+// 2026-01-05 -> 05/01/2026
+const formatDate = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+
+// दोनों दिन मिलाकर कुल दिन
+const countDays = (start, end) => {
+  if (!start || !end) return "";
+  const n = (Date.parse(end) - Date.parse(start)) / 86400000 + 1;
+  return n > 0 ? String(n) : "";
+};
+
+const period = (f) =>
+  `${formatDate(f.startDate) || "[तारीख]"} से ${formatDate(f.endDate) || "[तारीख]"} तक (कुल ${countDays(f.startDate, f.endDate) || "[दिन]"} दिन)`;
+
+const TEMPLATES = {
+  cl_leave: (f) => ({
+    subject: "आकस्मिक अवकाश (CL) के संबंध में।",
+    body: `सविनय निवेदन है कि ${f.reason.trim() || "आवश्यक पारिवारिक कार्य"} के कारण मैं दिनांक ${formatDate(f.startDate) || "[तारीख]"} से ${formatDate(f.endDate) || "[तारीख]"} तक (कुल ${countDays(f.startDate, f.endDate) || "[दिन]"} दिन) विद्यालय में उपस्थित होने में असमर्थ हूँ।\n\nअतः श्रीमान से नम्र निवेदन है कि उक्त अवधि का आकस्मिक अवकाश (C.L.) स्वीकृत करने की कृपा की जाए।`,
+  }),
+  salary_payment: (f) => ({
+    subject: "बकाया वेतन भुगतान के संबंध में।",
+    body: `सविनय निवेदन है कि मैं ${f.schoolName || "[विद्यालय]"} में ${f.designation || "[पदनाम]"} के पद पर कार्यरत हूँ। मेरा माह ${f.monthYear || "[माह एवं वर्ष]"} का वेतन अब तक लंबित है, जिसके कारण मुझे आर्थिक कठिनाई का सामना करना पड़ रहा है।\n\nअतः श्रीमान से आग्रह है कि मेरे लंबित वेतन का शीघ्र भुगतान कराने की कृपा की जाए।`,
+  }),
+  medical_leave: (f) => ({
+    subject: "चिकित्सा अवकाश के संबंध में।",
+    body: `सविनय निवेदन है कि अस्वस्थता के कारण चिकित्सक ने मुझे आराम करने की सलाह दी है। अतः मैं दिनांक ${period(f)} विद्यालय में उपस्थित होने में असमर्थ हूँ।\n\nअतः श्रीमान से निवेदन है कि उक्त अवधि का चिकित्सा अवकाश स्वीकृत करने की कृपा की जाए।`,
+  }),
+  maternity_leave: (f) => ({
+    subject: "मातृत्व अवकाश के संबंध में।",
+    body: `सविनय निवेदन है कि मुझे दिनांक ${period(f)} मातृत्व अवकाश की आवश्यकता है। प्रसव की अनुमानित/वास्तविक तिथि ${formatDate(f.eventDate) || "[प्रसव तिथि]"} है।\n\nअतः श्रीमान से निवेदन है कि नियमानुसार मेरा मातृत्व अवकाश स्वीकृत करने की कृपा की जाए।`,
+  }),
+  paternity_leave: (f) => ({
+    subject: "पितृत्व अवकाश के संबंध में।",
+    body: `सविनय निवेदन है कि मेरी पत्नी के प्रसव (तिथि: ${formatDate(f.eventDate) || "[प्रसव तिथि]"}) के कारण मुझे दिनांक ${period(f)} अवकाश की आवश्यकता है।\n\nअतः श्रीमान से निवेदन है कि नियमानुसार मेरा पितृत्व अवकाश स्वीकृत करने की कृपा की जाए।`,
+  }),
+  salary_anomaly: (f) => ({
+    subject: "वेतन विसंगति में सुधार के संबंध में।",
+    body: `सविनय निवेदन है कि मेरे वेतन में निम्नलिखित विसंगति है: ${f.detail.trim() || "[विसंगति का विवरण]"}\n\nअतः श्रीमान से निवेदन है कि जाँच कर वेतन विसंगति दूर करने तथा देय अंतर राशि का भुगतान कराने की कृपा की जाए।`,
+  }),
+  service_book: (f) => ({
+    subject: "सेवा पुस्तिका में सुधार के संबंध में।",
+    body: `सविनय निवेदन है कि मेरी सेवा पुस्तिका में निम्नलिखित त्रुटि है: ${f.detail.trim() || "[गलत प्रविष्टि एवं सही विवरण]"}\n\nअतः श्रीमान से निवेदन है कि संलग्न प्रमाण के आधार पर आवश्यक सुधार करने की कृपा की जाए।`,
+  }),
+  transfer: (f) => ({
+    subject: "स्थानांतरण के संबंध में।",
+    body: `सविनय निवेदन है कि मैं ${f.schoolName || "[विद्यालय]"} में ${f.designation || "[पदनाम]"} के पद पर कार्यरत हूँ। ${f.detail.trim() || "[स्थानांतरण का कारण]"} के कारण मैं ${f.newPlace.trim() || "[इच्छित विद्यालय/प्रखंड]"} में स्थानांतरण चाहता/चाहती हूँ।\n\nअतः श्रीमान से निवेदन है कि नियमानुसार मेरे स्थानांतरण पर विचार करने की कृपा की जाए।`
+      .replace("चाहता/चाहती", f.gender === "female" ? "चाहती" : "चाहता"),
+  }),
+  ai_custom: () => ({ subject: "", body: "" }),
+};
+
+const HISTORY_KEY = "shikshak_history";
+const CATEGORY_KEY = "shikshak_categories";
+const SIGNATURE_KEY = "shikshak_signature";
+const SIGNATURE_LIMIT = 20 * 1024; // बाइट; फ़ाइल इससे छोटी रहेगी
+
+// फ़ोटो से कागज़ और छाया हटाकर केवल स्याही वाली पारदर्शी PNG (20 KB से कम) बनाता है
+async function extractSignature(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+    const px = ctx.getImageData(0, 0, w, h).data;
+
+    const gray = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      gray[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+    }
+    // हर बिंदु के आसपास के कागज़ की औसत रोशनी (छाया वाली फ़ोटो के लिए)
+    // दानेदार शोर कम करने के लिए 3x3 औसत
+    const raw = gray.slice();
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        let total = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) total += raw[(y + dy) * w + x + dx];
+        }
+        gray[y * w + x] = total / 9;
+      }
+    }
+    const sum = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let row = 0;
+      for (let x = 0; x < w; x++) {
+        row += gray[y * w + x];
+        sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row;
+      }
+    }
+    const r = Math.max(15, Math.round(Math.max(w, h) / 20));
+    const alpha = new Uint8ClampedArray(w * h);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
+        const paper =
+          (sum[y1 * (w + 1) + x1] - sum[y0 * (w + 1) + x1] - sum[y1 * (w + 1) + x0] + sum[y0 * (w + 1) + x0]) /
+          ((x1 - x0) * (y1 - y0));
+        const dark = (paper - gray[y * w + x]) / Math.max(paper, 1);
+        alpha[y * w + x] = ((dark - 0.15) / 0.2) * 255;
+      }
+    }
+
+    // जुड़े हुए हिस्से ढूँढें: छोटे धब्बे और किनारे की छाया/रेखाएँ हटाने के लिए
+    const seen = new Uint8Array(w * h);
+    const parts = [];
+    for (let start = 0; start < w * h; start++) {
+      if (seen[start] || alpha[start] < 80) continue;
+      const pixels = [start];
+      let edge = false;
+      seen[start] = 1;
+      for (let n = 0; n < pixels.length; n++) {
+        const x = pixels[n] % w, y = (pixels[n] - x) / w;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge = true;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx, ny = y + dy, j = ny * w + nx;
+            if (nx >= 0 && ny >= 0 && nx < w && ny < h && !seen[j] && alpha[j] >= 80) {
+              seen[j] = 1;
+              pixels.push(j);
+            }
+          }
+        }
+      }
+      let x0 = w, y0 = h, x1 = 0, y1 = 0;
+      for (const i of pixels) {
+        const x = i % w, y = (i - x) / w;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      parts.push({ pixels, edge, x0, y0, x1, y1 });
+    }
+    const inner = parts.some((p) => !p.edge && p.pixels.length >= 40) ? parts.filter((p) => !p.edge) : parts;
+    const largest = inner.reduce((m, p) => Math.max(m, p.pixels.length), 0);
+    // बड़े हिस्से अक्षर हैं; छोटा हिस्सा तभी रखें जब वह अक्षर के पास का साफ़ बिंदु हो
+    const strokes = inner.filter((p) => p.pixels.length >= Math.max(40, largest * 0.08));
+    const gap = Math.max(w, h) * 0.04;
+    const keep = inner.filter(
+      (p) =>
+        strokes.includes(p) ||
+        (p.pixels.length >= Math.max(40, largest * 0.008) &&
+          strokes.some((q) => p.x0 <= q.x1 + gap && p.x1 >= q.x0 - gap && p.y0 <= q.y1 + gap && p.y1 >= q.y0 - gap))
+    );
+    if (!keep.length) throw new Error("no ink");
+
+    const ink = [0, 0, 0];
+    const mask = new Uint8Array(w * h);
+    let count = 0, minX = w, minY = h, maxX = 0, maxY = 0;
+    for (const { pixels } of keep) {
+      for (const i of pixels) {
+        const x = i % w, y = (i - x) / w;
+        mask[i] = 1;
+        for (let c = 0; c < 3; c++) ink[c] += px[i * 4 + c];
+        count++;
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      }
+    }
+    // पेन का असली रंग: रेखा के बीच वाले गहरे बिंदुओं से, कागज़/रोशनी के रंग का असर हटाकर
+    const paperSum = [0, 0, 0];
+    let paperCount = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (alpha[i] === 0) {
+        for (let c = 0; c < 3; c++) paperSum[c] += px[i * 4 + c];
+        paperCount++;
+      }
+    }
+    const core = keep.flatMap((p) => p.pixels).filter((i) => alpha[i] === 255);
+    const color = [0, 1, 2].map((c) => {
+      const value = core.length ? core.reduce((t, i) => t + px[i * 4 + c], 0) / core.length : ink[c] / count;
+      const paper = paperCount ? paperSum[c] / paperCount : 255;
+      return Math.min(255, Math.round((value * 255) / Math.max(paper, 1)));
+    });
+    const out = ctx.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        // स्याही के किनारे के हल्के बिंदु भी रखें ताकि रेखा चिकनी रहे
+        const near = mask[i] || mask[i - 1] || mask[i + 1] || mask[i - w] || mask[i + w];
+        out.data.set([...color, near ? Math.round(alpha[i] / 32) * 32 : 0], i * 4);
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+
+    const cw = maxX - minX + 1, ch = maxY - minY + 1;
+    let width = Math.min(cw, 500);
+    while (width >= 60) {
+      const small = document.createElement("canvas");
+      small.width = width;
+      small.height = Math.max(1, Math.round((ch * width) / cw));
+      small.getContext("2d").drawImage(canvas, minX, minY, cw, ch, 0, 0, small.width, small.height);
+      const data = small.toDataURL("image/png");
+      const base64 = data.split(",")[1];
+      const bytes = (base64.length * 3) / 4 - base64.match(/=*$/)[0].length;
+      if (bytes < SIGNATURE_LIMIT) return { data, bytes };
+      width = Math.floor(width * 0.8);
+    }
+    throw new Error("too large");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+const teacherCategories = [
+  { value: "bpsc_tre", label: "विद्यालय अध्यापक (BPSC)" },
+  { value: "vishisht", label: "विशिष्ट शिक्षक (सक्षमता उत्तीर्ण)" },
+  { value: "niyojit", label: "नियोजित शिक्षक (पंचायत/प्रखंड/नगर)" },
+  { value: "regular", label: "नियमित शिक्षक (पुराना वेतनमान)" },
+  { value: "head_teacher", label: "प्रधान शिक्षक (Head Teacher)" },
+  { value: "headmaster", label: "प्रधानाध्यापक (Headmaster)" },
+  { value: "special_other", label: "विशेष शिक्षक / अनुदेशक / अन्य" },
+];
+
+// हर प्रकार के साथ सुझाए गए संलग्नक (शिक्षक इन्हें बदल सकते हैं)
+const ATTACHMENTS = {
+  medical_leave: "चिकित्सक का प्रमाण-पत्र",
+  maternity_leave: "चिकित्सक का प्रमाण-पत्र",
+  paternity_leave: "जन्म प्रमाण-पत्र / अस्पताल का प्रमाण",
+  salary_anomaly: "वेतन पर्ची\nनियुक्ति पत्र",
+  service_book: "सही विवरण का प्रमाण-पत्र",
+  transfer: "नियुक्ति पत्र",
+};
+
+const VIA_OFFICERS = [
+  "प्रधानाध्यापक / प्रभारी प्रधानाध्यापक",
+  "प्रधान शिक्षक",
+  "प्रखंड शिक्षा पदाधिकारी (BEO)",
+  "जिला शिक्षा पदाधिकारी (DEO)",
+  "जिला कार्यक्रम पदाधिकारी (DPO)",
+];
+
+const $=(id)=>document.getElementById(id);
+const esc=(s)=>String(s??"").replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const read=(k)=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
+const today=new Date().toLocaleDateString("en-GB");
+let form={templateKey:"cl_leave",officer:OFFICERS[0],officeLocation:"पटना, बिहार",teacherName:"",designation:"विद्यालय अध्यापक (BPSC)",schoolName:"",udiseCode:"",pranId:"",startDate:"",endDate:"",monthYear:"",reason:"",detail:"",newPlace:"",eventDate:"",gender:"male",viaOfficer:VIA_OFFICERS[0],...(read(PROFILE_KEY)||{})};
+let edits={},attachEdits={},schools={},busy="",listening=false,recognition=null,editList=false;
+let history_=Array.isArray(read(HISTORY_KEY))?read(HISTORY_KEY):[];
+let categories=Array.isArray(read(CATEGORY_KEY))?read(CATEGORY_KEY):teacherCategories;
+let signature=read(SIGNATURE_KEY);if(!signature?.data?.startsWith("data:image/png"))signature=null;
+const setError=(m)=>{$("err").textContent=m};
+const fields=document.querySelectorAll("[name]");
+const setVal=(el,v)=>{if(el.value!==v)el.value=v};
+const getLetter=()=>edits[form.templateKey]??TEMPLATES[form.templateKey](form);
+
+function render(){
+  const key=form.templateKey,letter=getLetter();
+  const dpo=(o)=>(o.startsWith("जिला कार्यक्रम पदाधिकारी")?"DPO":o);
+  const viaOptions=VIA_OFFICERS.filter((o)=>dpo(o)!==dpo(form.officer));
+  const via=viaOptions.includes(form.viaOfficer)?form.viaOfficer:"";
+  const viaPlace=via.startsWith("प्रधान")?form.schoolName:form.officeLocation;
+  const isLeave=key.endsWith("_leave");
+  const attachText=attachEdits[key]??ATTACHMENTS[key]??"";
+  const attachments=attachText.split("\n").map((x)=>x.trim()).filter(Boolean);
+  const badDates=Boolean(isLeave&&form.startDate&&form.endDate&&form.endDate<form.startDate);
+  $("via").innerHTML='<option value="">कोई नहीं (सीधे भेजें)</option>'+viaOptions.map((o)=>"<option>"+esc(o)+"</option>").join("");
+  $("desSel").innerHTML='<option value="" disabled>सूची से चुनें</option>'+categories.filter((c)=>c.label.trim()).map((c)=>"<option>"+esc(c.label)+"</option>").join("");
+  fields.forEach((el)=>setVal(el,String(form[el.name]??"")));
+  $("via").value=via;
+  $("desSel").value=categories.some((c)=>c.label===form.designation)?form.designation:"";
+  document.querySelector('[name=endDate]').min=form.startDate;
+  $("aiBox").hidden=key!=="ai_custom";
+  $("leave").hidden=!isLeave;
+  $("wReason").hidden=key!=="cl_leave";
+  $("wEvent").hidden=!(key==="maternity_leave"||key==="paternity_leave");
+  $("badDates").hidden=!badDates;
+  $("wMonth").hidden=key!=="salary_payment";
+  const dl={salary_anomaly:"विसंगति का विवरण",service_book:"गलत प्रविष्टि और सही विवरण",transfer:"स्थानांतरण का कारण"}[key];
+  $("wDetail").hidden=!dl;$("detailLabel").textContent=dl||"";
+  $("wPlace").hidden=key!=="transfer";
+  setVal($("subject"),letter.subject);setVal($("body"),letter.body);setVal($("attach"),attachText);
+  $("reset").hidden=!(edits[key]&&key!=="ai_custom");
+  $("save").disabled=!letter.body;
+  $("print").disabled=!letter.body||badDates;
+  $("pdf").disabled=busy==="pdf"||!letter.body||badDates;
+  $("pdf").textContent=busy==="pdf"?"PDF बन रहा है...":"PDF डाउनलोड करें";
+  $("aiBtn").disabled=busy==="ai";
+  $("aiBtn").textContent=busy==="ai"?"लिखा जा रहा है...":"AI से आवेदन तैयार करें";
+  $("mic").textContent=listening?"⏹ सुनना बंद करें":"🎤 बोलकर लिखें";
+  $("sigInfo").hidden=!signature;
+  if(signature)$("sigSize").textContent="जुड़ गया ("+(signature.bytes/1024).toFixed(1)+" KB)";
+  $("hist").innerHTML=history_.map((h,i)=>'<div class="row"><button type="button" class="lk" style="flex:1;color:#000" data-open="'+i+'">'+new Date(h.id).toLocaleDateString("en-GB")+": "+esc(h.letter.subject)+'</button><button type="button" class="lk red" data-del="'+i+'">हटाएँ</button></div>').join("");
+  $("letter").innerHTML='<div>सेवा में,</div><div style="padding-left:32px">'+esc(form.officer)+",<br>"+esc(form.officeLocation)+"।</div>"+
+    (via?'<div style="margin-top:12px">द्वारा: '+esc(via)+(viaPlace?", "+esc(viaPlace):"")+" (उचित माध्यम से)</div>":"")+
+    '<p style="font-weight:700;margin:16px 0">विषय: '+esc(letter.subject)+'</p><div>महाशय,</div><p style="white-space:pre-wrap;margin:8px 0">'+esc(letter.body)+"</p>"+
+    "<p>इसके लिए मैं श्रीमान का सदा आभारी "+(form.gender==="female"?"रहूँगी":"रहूँगा")+"।</p>"+
+    '<div style="margin-top:40px;page-break-inside:avoid"><div style="text-align:right">विश्वासभाजन,<br>'+
+    (signature?'<img src="'+signature.data+'" alt="हस्ताक्षर" style="display:inline-block;max-width:180px;max-height:70px;margin:6px 0"><br>':"<br><br>")+
+    esc(form.teacherName||(signature?"(नाम)":"(नाम एवं हस्ताक्षर)"))+"<br>"+esc(form.designation)+"<br>"+esc(form.schoolName)+
+    (form.udiseCode?"<br>U-DISE: "+esc(form.udiseCode):"")+(form.pranId?"<br>PRAN/ID: "+esc(form.pranId):"")+
+    "</div><div>दिनांक: "+today+"</div>"+
+    (attachments.length?'<div style="margin-top:16px">संलग्नक:'+attachments.map((a,i)=>"<div>"+(i+1)+". "+esc(a)+"</div>").join("")+"</div>":"")+"</div>";
+}
+
+function handleChange(e){
+  const {name,value}=e.target,next={...form,[name]:value};
+  if(name==="udiseCode"){
+    const found=schools[value.trim()];
+    if(found)next.schoolName=found;
+    else if(form.schoolName===schools[form.udiseCode.trim()])next.schoolName="";
+  }
+  form=next;
+  if(PROFILE_FIELDS.includes(name)){try{localStorage.setItem(PROFILE_KEY,JSON.stringify(Object.fromEntries(PROFILE_FIELDS.map((k)=>[k,next[k]]))))}catch{}}
+  render();
+}
+fields.forEach((el)=>{el.addEventListener(el.tagName==="SELECT"?"change":"input",handleChange)});
+const editLetter=(patch)=>{edits[form.templateKey]={...getLetter(),...patch};render()};
+$("subject").oninput=(e)=>editLetter({subject:e.target.value});
+$("body").oninput=(e)=>editLetter({body:e.target.value});
+$("attach").oninput=(e)=>{attachEdits[form.templateKey]=e.target.value;render()};
+$("reset").onclick=()=>{delete edits[form.templateKey];render()};
+
+function storeHistory(list){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(list));history_=list}catch{setError("इस ब्राउज़र में आवेदन सेव नहीं हो सका।")}render()}
+$("save").onclick=()=>storeHistory([{id:Date.now(),form,letter:getLetter(),attachText:$("attach").value},...history_].slice(0,20));
+$("hist").onclick=(e)=>{
+  const o=e.target.dataset.open,d=e.target.dataset.del;
+  if(d!==undefined)return storeHistory(history_.filter((_,i)=>i!==Number(d)));
+  if(o===undefined)return;
+  const item=history_[o],k=item.form.templateKey;
+  form=item.form;edits[k]=item.letter;attachEdits[k]=item.attachText;setError("");render();
+};
+$("clear").onclick=()=>{try{[PROFILE_KEY,HISTORY_KEY,CATEGORY_KEY,SIGNATURE_KEY].forEach((k)=>localStorage.removeItem(k))}catch{}window.location.reload()};
+
+function saveCategories(list){categories=list;try{localStorage.setItem(CATEGORY_KEY,JSON.stringify(list))}catch{}render()}
+function renderCats(){
+  const box=$("cats");box.hidden=!editList;$("catBtn").textContent=editList?"सूची बंद करें":"पदनाम सूची में जोड़ें / हटाएँ";
+  box.innerHTML="";
+  categories.forEach((c,i)=>{
+    const row=document.createElement("div");row.className="row";
+    row.innerHTML='<input aria-label="पदनाम '+(i+1)+'" value="'+esc(c.label)+'"><button type="button" class="lk red">हटाएँ</button>';
+    row.firstChild.oninput=(e)=>saveCategories(categories.map((x)=>(x.value===c.value?{...x,label:e.target.value}:x)));
+    row.lastChild.onclick=()=>{saveCategories(categories.filter((x)=>x.value!==c.value));renderCats()};
+    box.appendChild(row);
+  });
+  const add=document.createElement("button"),back=document.createElement("button");
+  add.type=back.type="button";add.className=back.className="lk";add.textContent="+ नया पदनाम";back.textContent="मूल सूची वापस लाएँ";
+  add.onclick=()=>{saveCategories([...categories,{value:"custom_"+Date.now(),label:""}]);renderCats()};
+  back.onclick=()=>{saveCategories(teacherCategories);renderCats()};
+  box.append(add,back);
+}
+$("catBtn").onclick=()=>{editList=!editList;renderCats()};
+
+$("sigFile").onchange=async(e)=>{
+  const file=e.target.files[0];e.target.value="";
+  if(!file)return;setError("");
+  if(!["image/jpeg","image/png"].includes(file.type))return setError("केवल JPG या PNG फ़ोटो चुनें।");
+  try{signature=await extractSignature(file);render();localStorage.setItem(SIGNATURE_KEY,JSON.stringify(signature))}
+  catch{setError("यह हस्ताक्षर जोड़ा या सेव नहीं हो सका। दूसरी साफ़ फ़ोटो आज़माएँ।")}
+};
+$("sigDel").onclick=()=>{signature=null;try{localStorage.removeItem(SIGNATURE_KEY)}catch{}render()};
+
+$("mic").hidden=!(window.SpeechRecognition||window.webkitSpeechRecognition);
+$("mic").onclick=()=>{
+  if(listening)return recognition?.stop();
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition,r=new Recognition();
+  r.lang="hi-IN";r.continuous=true;
+  r.onresult=(e)=>{let text="";for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)text+=e.results[i][0].transcript}
+    if(text)$("aiPrompt").value=($("aiPrompt").value+" "+text).trim().slice(0,1500)};
+  r.onerror=()=>setError("माइक काम नहीं कर रहा। माइक की अनुमति और इंटरनेट जाँचें।");
+  r.onend=()=>{listening=false;render()};
+  recognition=r;setError("");r.start();listening=true;render();
+};
+
+$("aiBtn").onclick=async()=>{
+  const promptText=$("aiPrompt").value;
+  if(!promptText.trim())return setError("कृपया अपनी समस्या लिखें।");
+  if(!AI_URL)return setError("AI सेवा अभी जुड़ी नहीं है।");
+  setError("");busy="ai";render();
+  try{
+    const res=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({promptText,officer:form.officer,designation:form.designation,schoolName:form.schoolName})});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok||!data.body)throw new Error(data.error);
+    edits.ai_custom=data;
+  }catch(err){setError(err.message||"AI से आवेदन बनाने में त्रुटि हुई।")}
+  finally{busy="";render()}
+};
+
+const hasBlanks=()=>/\[[^\]]+\]/.test(getLetter().subject+getLetter().body);
+$("print").onclick=()=>{
+  if(hasBlanks()&&!window.confirm("पत्र में [ ] वाले खाली स्थान बचे हैं। फिर भी प्रिंट करें?"))return;
+  const frame=document.createElement("iframe");frame.title="print";
+  frame.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  frame.onload=async()=>{const win=frame.contentWindow;await win.document.fonts.ready;win.onafterprint=()=>frame.remove();win.focus();win.print()};
+  const font=document.querySelector('link[href*="Noto+Sans+Devanagari"]')?.outerHTML||"";
+  frame.srcdoc='<!doctype html><meta charset="utf-8"><title>Aavedan</title>'+font+"<style>@page{size:A4;margin:15mm}body{margin:0}</style>"+$("letter").outerHTML;
+  document.body.appendChild(frame);
+};
+$("pdf").onclick=async()=>{
+  if(hasBlanks()&&!window.confirm("पत्र में [ ] वाले खाली स्थान बचे हैं। फिर भी डाउनलोड करें?"))return;
+  setError("");busy="pdf";render();
+  try{
+    await document.fonts.ready;
+    const safeName=(form.teacherName||"Shikshak").replace(/[\\/:*?"<>|]/g,"");
+    await html2pdf().set({margin:0.5,filename:"Aavedan_"+safeName+".pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:"in",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from($("letter")).save();
+  }catch(err){console.error(err);setError("PDF नहीं बन पाया: "+(err?.message||err)+"। \"प्रिंट\" बटन आज़माएँ।")}
+  finally{busy="";render()}
+};
+
+$("officer").innerHTML=OFFICERS.map((o)=>"<option>"+esc(o)+"</option>").join("");
+render();
+fetch("/schools.json").then((r)=>(r.ok?r.json():{})).then((d)=>{schools=d||{}}).catch(()=>{});
+</script></body></html>
