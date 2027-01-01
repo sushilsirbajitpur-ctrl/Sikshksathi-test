@@ -29,9 +29,10 @@ button{font:inherit;cursor:pointer}button:disabled{opacity:.6}
 <p id="err" role="alert" class="red" style="margin:0"></p>
 <button type="button" id="print" class="big" style="background:#1d4ed8">प्रिंट / साफ़ टेक्स्ट वाला PDF</button>
 <button type="button" id="pdf" class="big" style="background:#15803d">PDF डाउनलोड करें</button>
-<p class="note">आवेदन संस्करण: 1.0</p>
+<p class="note">आवेदन संस्करण: 1.2</p>
 </div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script>
 var AI_URL=""; /* AI सेवा का पता बनने पर यहाँ भरें */
 const PROFILE_KEY = "shikshak_profile";
@@ -45,6 +46,7 @@ const OFFICERS = [
   "जिला शिक्षा पदाधिकारी (DEO)",
   "जिला कार्यक्रम पदाधिकारी (स्थापना)",
   "प्रधानाध्यापक / प्रभारी प्रधानाध्यापक",
+  "प्रधान शिक्षक",
   "जिलाधिकारी (DM)",
 ];
 
@@ -312,150 +314,4 @@ function render(){
   const attachText=attachEdits[key]??ATTACHMENTS[key]??"";
   const attachments=attachText.split("\n").map((x)=>x.trim()).filter(Boolean);
   const badDates=Boolean(isLeave&&form.startDate&&form.endDate&&form.endDate<form.startDate);
-  $("via").innerHTML='<option value="">कोई नहीं (सीधे भेजें)</option>'+viaOptions.map((o)=>"<option>"+esc(o)+"</option>").join("");
-  $("desSel").innerHTML='<option value="" disabled>सूची से चुनें</option>'+categories.filter((c)=>c.label.trim()).map((c)=>"<option>"+esc(c.label)+"</option>").join("");
-  fields.forEach((el)=>setVal(el,String(form[el.name]??"")));
-  $("via").value=via;
-  $("desSel").value=categories.some((c)=>c.label===form.designation)?form.designation:"";
-  document.querySelector('[name=endDate]').min=form.startDate;
-  $("aiBox").hidden=key!=="ai_custom";
-  $("leave").hidden=!isLeave;
-  $("wReason").hidden=key!=="cl_leave";
-  $("wEvent").hidden=!(key==="maternity_leave"||key==="paternity_leave");
-  $("badDates").hidden=!badDates;
-  $("wMonth").hidden=key!=="salary_payment";
-  const dl={salary_anomaly:"विसंगति का विवरण",service_book:"गलत प्रविष्टि और सही विवरण",transfer:"स्थानांतरण का कारण"}[key];
-  $("wDetail").hidden=!dl;$("detailLabel").textContent=dl||"";
-  $("wPlace").hidden=key!=="transfer";
-  setVal($("subject"),letter.subject);setVal($("body"),letter.body);setVal($("attach"),attachText);
-  $("reset").hidden=!(edits[key]&&key!=="ai_custom");
-  $("save").disabled=!letter.body;
-  $("print").disabled=!letter.body||badDates;
-  $("pdf").disabled=busy==="pdf"||!letter.body||badDates;
-  $("pdf").textContent=busy==="pdf"?"PDF बन रहा है...":"PDF डाउनलोड करें";
-  $("aiBtn").disabled=busy==="ai";
-  $("aiBtn").textContent=busy==="ai"?"लिखा जा रहा है...":"AI से आवेदन तैयार करें";
-  $("mic").textContent=listening?"⏹ सुनना बंद करें":"🎤 बोलकर लिखें";
-  $("sigInfo").hidden=!signature;
-  if(signature)$("sigSize").textContent="जुड़ गया ("+(signature.bytes/1024).toFixed(1)+" KB)";
-  $("hist").innerHTML=history_.map((h,i)=>'<div class="row"><button type="button" class="lk" style="flex:1;color:#000" data-open="'+i+'">'+new Date(h.id).toLocaleDateString("en-GB")+": "+esc(h.letter.subject)+'</button><button type="button" class="lk red" data-del="'+i+'">हटाएँ</button></div>').join("");
-  $("letter").innerHTML='<div>सेवा में,</div><div style="padding-left:32px">'+esc(form.officer)+",<br>"+esc(form.officeLocation)+"।</div>"+
-    (via?'<div style="margin-top:12px">द्वारा: '+esc(via)+(viaPlace?", "+esc(viaPlace):"")+" (उचित माध्यम से)</div>":"")+
-    '<p style="font-weight:700;margin:16px 0">विषय: '+esc(letter.subject)+'</p><div>महाशय,</div><p style="white-space:pre-wrap;margin:8px 0">'+esc(letter.body)+"</p>"+
-    "<p>इसके लिए मैं श्रीमान का सदा आभारी "+(form.gender==="female"?"रहूँगी":"रहूँगा")+"।</p>"+
-    '<div style="margin-top:40px;page-break-inside:avoid"><div style="text-align:right">विश्वासभाजन,<br>'+
-    (signature?'<img src="'+signature.data+'" alt="हस्ताक्षर" style="display:inline-block;max-width:180px;max-height:70px;margin:6px 0"><br>':"<br><br>")+
-    esc(form.teacherName||(signature?"(नाम)":"(नाम एवं हस्ताक्षर)"))+"<br>"+esc(form.designation)+"<br>"+esc(form.schoolName)+
-    (form.udiseCode?"<br>U-DISE: "+esc(form.udiseCode):"")+(form.pranId?"<br>PRAN/ID: "+esc(form.pranId):"")+
-    "</div><div>दिनांक: "+today+"</div>"+
-    (attachments.length?'<div style="margin-top:16px">संलग्नक:'+attachments.map((a,i)=>"<div>"+(i+1)+". "+esc(a)+"</div>").join("")+"</div>":"")+"</div>";
-}
-
-function handleChange(e){
-  const {name,value}=e.target,next={...form,[name]:value};
-  if(name==="udiseCode"){
-    const found=schools[value.trim()];
-    if(found)next.schoolName=found;
-    else if(form.schoolName===schools[form.udiseCode.trim()])next.schoolName="";
-  }
-  form=next;
-  if(PROFILE_FIELDS.includes(name)){try{localStorage.setItem(PROFILE_KEY,JSON.stringify(Object.fromEntries(PROFILE_FIELDS.map((k)=>[k,next[k]]))))}catch{}}
-  render();
-}
-fields.forEach((el)=>{el.addEventListener(el.tagName==="SELECT"?"change":"input",handleChange)});
-const editLetter=(patch)=>{edits[form.templateKey]={...getLetter(),...patch};render()};
-$("subject").oninput=(e)=>editLetter({subject:e.target.value});
-$("body").oninput=(e)=>editLetter({body:e.target.value});
-$("attach").oninput=(e)=>{attachEdits[form.templateKey]=e.target.value;render()};
-$("reset").onclick=()=>{delete edits[form.templateKey];render()};
-
-function storeHistory(list){try{localStorage.setItem(HISTORY_KEY,JSON.stringify(list));history_=list}catch{setError("इस ब्राउज़र में आवेदन सेव नहीं हो सका।")}render()}
-$("save").onclick=()=>storeHistory([{id:Date.now(),form,letter:getLetter(),attachText:$("attach").value},...history_].slice(0,20));
-$("hist").onclick=(e)=>{
-  const o=e.target.dataset.open,d=e.target.dataset.del;
-  if(d!==undefined)return storeHistory(history_.filter((_,i)=>i!==Number(d)));
-  if(o===undefined)return;
-  const item=history_[o],k=item.form.templateKey;
-  form=item.form;edits[k]=item.letter;attachEdits[k]=item.attachText;setError("");render();
-};
-$("clear").onclick=()=>{try{[PROFILE_KEY,HISTORY_KEY,CATEGORY_KEY,SIGNATURE_KEY].forEach((k)=>localStorage.removeItem(k))}catch{}window.location.reload()};
-
-function saveCategories(list){categories=list;try{localStorage.setItem(CATEGORY_KEY,JSON.stringify(list))}catch{}render()}
-function renderCats(){
-  const box=$("cats");box.hidden=!editList;$("catBtn").textContent=editList?"सूची बंद करें":"पदनाम सूची में जोड़ें / हटाएँ";
-  box.innerHTML="";
-  categories.forEach((c,i)=>{
-    const row=document.createElement("div");row.className="row";
-    row.innerHTML='<input aria-label="पदनाम '+(i+1)+'" value="'+esc(c.label)+'"><button type="button" class="lk red">हटाएँ</button>';
-    row.firstChild.oninput=(e)=>saveCategories(categories.map((x)=>(x.value===c.value?{...x,label:e.target.value}:x)));
-    row.lastChild.onclick=()=>{saveCategories(categories.filter((x)=>x.value!==c.value));renderCats()};
-    box.appendChild(row);
-  });
-  const add=document.createElement("button"),back=document.createElement("button");
-  add.type=back.type="button";add.className=back.className="lk";add.textContent="+ नया पदनाम";back.textContent="मूल सूची वापस लाएँ";
-  add.onclick=()=>{saveCategories([...categories,{value:"custom_"+Date.now(),label:""}]);renderCats()};
-  back.onclick=()=>{saveCategories(teacherCategories);renderCats()};
-  box.append(add,back);
-}
-$("catBtn").onclick=()=>{editList=!editList;renderCats()};
-
-$("sigFile").onchange=async(e)=>{
-  const file=e.target.files[0];e.target.value="";
-  if(!file)return;setError("");
-  if(!["image/jpeg","image/png"].includes(file.type))return setError("केवल JPG या PNG फ़ोटो चुनें।");
-  try{signature=await extractSignature(file);render();localStorage.setItem(SIGNATURE_KEY,JSON.stringify(signature))}
-  catch{setError("यह हस्ताक्षर जोड़ा या सेव नहीं हो सका। दूसरी साफ़ फ़ोटो आज़माएँ।")}
-};
-$("sigDel").onclick=()=>{signature=null;try{localStorage.removeItem(SIGNATURE_KEY)}catch{}render()};
-
-$("mic").hidden=!(window.SpeechRecognition||window.webkitSpeechRecognition);
-$("mic").onclick=()=>{
-  if(listening)return recognition?.stop();
-  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition,r=new Recognition();
-  r.lang="hi-IN";r.continuous=true;
-  r.onresult=(e)=>{let text="";for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)text+=e.results[i][0].transcript}
-    if(text)$("aiPrompt").value=($("aiPrompt").value+" "+text).trim().slice(0,1500)};
-  r.onerror=()=>setError("माइक काम नहीं कर रहा। माइक की अनुमति और इंटरनेट जाँचें।");
-  r.onend=()=>{listening=false;render()};
-  recognition=r;setError("");r.start();listening=true;render();
-};
-
-$("aiBtn").onclick=async()=>{
-  const promptText=$("aiPrompt").value;
-  if(!promptText.trim())return setError("कृपया अपनी समस्या लिखें।");
-  if(!AI_URL)return setError("AI सेवा अभी जुड़ी नहीं है।");
-  setError("");busy="ai";render();
-  try{
-    const res=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({promptText,officer:form.officer,designation:form.designation,schoolName:form.schoolName})});
-    const data=await res.json().catch(()=>({}));
-    if(!res.ok||!data.body)throw new Error(data.error);
-    edits.ai_custom=data;
-  }catch(err){setError(err.message||"AI से आवेदन बनाने में त्रुटि हुई।")}
-  finally{busy="";render()}
-};
-
-const hasBlanks=()=>/\[[^\]]+\]/.test(getLetter().subject+getLetter().body);
-$("print").onclick=()=>{
-  if(hasBlanks()&&!window.confirm("पत्र में [ ] वाले खाली स्थान बचे हैं। फिर भी प्रिंट करें?"))return;
-  const frame=document.createElement("iframe");frame.title="print";
-  frame.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";
-  frame.onload=async()=>{const win=frame.contentWindow;await win.document.fonts.ready;win.onafterprint=()=>frame.remove();win.focus();win.print()};
-  const font=document.querySelector('link[href*="Noto+Sans+Devanagari"]')?.outerHTML||"";
-  frame.srcdoc='<!doctype html><meta charset="utf-8"><title>Aavedan</title>'+font+"<style>@page{size:A4;margin:15mm}body{margin:0}</style>"+$("letter").outerHTML;
-  document.body.appendChild(frame);
-};
-$("pdf").onclick=async()=>{
-  if(hasBlanks()&&!window.confirm("पत्र में [ ] वाले खाली स्थान बचे हैं। फिर भी डाउनलोड करें?"))return;
-  setError("");busy="pdf";render();
-  try{
-    await document.fonts.ready;
-    const safeName=(form.teacherName||"Shikshak").replace(/[\\/:*?"<>|]/g,"");
-    await html2pdf().set({margin:0.5,filename:"Aavedan_"+safeName+".pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true},jsPDF:{unit:"in",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"]}}).from($("letter")).save();
-  }catch(err){console.error(err);setError("PDF नहीं बन पाया: "+(err?.message||err)+"। \"प्रिंट\" बटन आज़माएँ।")}
-  finally{busy="";render()}
-};
-
-$("officer").innerHTML=OFFICERS.map((o)=>"<option>"+esc(o)+"</option>").join("");
-render();
-fetch("/schools.json").then((r)=>(r.ok?r.json():{})).then((d)=>{schools=d||{}}).catch(()=>{});
-</script></body></html>
+  $("via").innerHTML='<option value="">कोई नहीं (सीधे भे
